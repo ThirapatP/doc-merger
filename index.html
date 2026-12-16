@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocMerger — ใส่ไฟล์ทีละช่องแล้วรวมเป็น PDF เดียว</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="13" height="16" rx="2.5" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 7H12M8 11H12M8 15H10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M16 7H18.5C19.88 7 21 8.12 21 9.5V19.5C21 20.88 19.88 22 18.5 22H10.5C9.12 22 8 20.88 8 19.5V19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">DocMerger</h1>
+          <p class="brand-subtitle">ใส่ไฟล์ Excel, PDF, รูปภาพ ลงทีละช่อง เลือกแนวตั้ง/แนวนอนแยกช่อง แล้วรวมเป็น PDF เดียว</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div id="engineStatus" class="status-pill status-loading">
+          <span class="status-dot"></span>
+          <span class="status-text">กำลังตรวจสอบระบบ...</span>
+        </div>
+        <button id="btnClearAll" class="btn btn-ghost btn-danger-ghost" type="button" disabled>
+          ล้างทั้งหมด
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hidden file inputs -->
+  <input
+    id="multiFileInput"
+    type="file"
+    multiple
+    hidden
+    accept=".pdf,.xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.docx,.doc,.odt,.rtf,.pptx,.ppt,.odp,.txt,.jpg,.jpeg,.png,.webp,.bmp,.gif,image/*,application/pdf"
+  />
+  <input
+    id="slotFileInput"
+    type="file"
+    hidden
+    accept=".pdf,.xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.docx,.doc,.odt,.rtf,.pptx,.ppt,.odp,.txt,.jpg,.jpeg,.png,.webp,.bmp,.gif,image/*,application/pdf"
+  />
+
+  <!-- Main Single-Column Container -->
+  <main class="container">
+    <!-- Top Quick Actions Bar -->
+    <div class="top-bar">
+      <div class="top-bar-info">
+        <h2>รายการช่องเอกสาร</h2>
+        <p>เลือก <strong>แนวตั้ง / แนวนอน</strong> แยกได้ทุกช่อง แล้วลากไฟล์หรือคลิกใส่ลงแต่ละช่องได้เลย</p>
+      </div>
+      <div class="top-bar-actions">
+        <button id="btnPickMulti" class="btn btn-primary" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+          </svg>
+          เลือกหลายไฟล์พร้อมกัน
+        </button>
+        <button id="btnAddSlotTop" class="btn btn-secondary" type="button">
+          + เพิ่มช่องเปล่า
+        </button>
+      </div>
+    </div>
+
+    <!-- Bulk Quick Set Orientation Bar -->
+    <div class="quick-orient-bar">
+      <span class="quick-orient-label">ตั้งค่าทุกช่องพร้อมกัน:</span>
+      <div class="quick-orient-btns">
+        <button id="btnAllAuto" class="btn btn-xs btn-secondary" type="button">ตามต้นฉบับทั้งหมด</button>
+        <button id="btnAllPortrait" class="btn btn-xs btn-secondary" type="button">
+          <span class="orient-icon orient-portrait" aria-hidden="true"></span> แนวตั้งทั้งหมด
+        </button>
+        <button id="btnAllLandscape" class="btn btn-xs btn-secondary" type="button">
+          <span class="orient-icon orient-landscape" aria-hidden="true"></span> แนวนอนทั้งหมด
+        </button>
+      </div>
+    </div>
+
+    <!-- Slots List -->
+    <section id="slotsList" class="slots-list" aria-label="ช่องใส่ไฟล์เอกสาร"></section>
+
+    <!-- Bottom Add More Button -->
+    <button id="btnAddSlotBottom" class="add-slot-btn" type="button">
+      <span class="add-slot-plus">+</span>
+      <span>เพิ่มช่องใส่ไฟล์อีกช่อง</span>
+    </button>
+  </main>
+
+  <!-- Sticky Bottom Merge Bar -->
+  <footer class="merge-bar">
+    <div class="merge-bar-inner">
+      <div class="merge-name-box">
+        <label for="outputFilename">ชื่อไฟล์ PDF:</label>
+        <div class="input-with-suffix">
+          <input id="outputFilename" type="text" placeholder="เอกสารรวม" />
+          <span class="input-suffix">.pdf</span>
+        </div>
+      </div>
+
+      <div class="merge-bar-right">
+        <div class="settings-wrapper">
+          <button id="btnToggleSettings" class="btn btn-secondary" type="button" aria-expanded="false">
+            ⚙ ตั้งค่าเพิ่ม
+          </button>
+
+          <div id="settingsPopover" class="settings-popover hidden">
+            <h3>ตั้งค่าการรวมไฟล์</h3>
+
+            <div class="form-group">
+              <label for="imageSizeMode">การจัดวางรูปภาพบนกระดาษ</label>
+              <select id="imageSizeMode">
+                <option value="a4-fit" selected>พอดีกระดาษ A4 (มีขอบขาวสวยงาม)</option>
+                <option value="a4-fill">เต็มหน้ากระดาษ A4 (ไม่มีขอบขาว)</option>
+                <option value="original">ขนาดต้นฉบับของรูปภาพ (เมื่อเลือกอัตโนมัติ)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="excelFitMode">โหมดแปลงไฟล์ Excel เริ่มต้น</label>
+              <select id="excelFitMode">
+                <option value="single_page" selected>ย่อแต่ละชีตให้พอดี 1 หน้า (แนะนำ)</option>
+                <option value="default">แบ่งหน้าตามต้นฉบับ Excel</option>
+              </select>
+            </div>
+
+            <label class="checkbox-label">
+              <input id="addPageNumbers" type="checkbox" />
+              <span>ใส่เลขหน้าอัตโนมัติ (เช่น 1 / 13)</span>
+            </label>
+          </div>
+        </div>
+
+        <button id="btnPreviewMerged" class="btn btn-secondary" type="button" disabled>
+          ดูตัวอย่าง
+        </button>
+
+        <button id="btnMergeDownload" class="btn btn-primary btn-merge" type="button" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/>
+          </svg>
+          <span id="btnMergeLabel">รวมเป็น PDF เดียว</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Slot Page Manager Modal -->
+  <div id="pagesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pagesModalTitle">
+    <div class="modal-backdrop" id="pagesModalBackdrop"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="pagesModalTitle">จัดการหน้าเอกสาร</h3>
+          <p id="pagesModalSubtitle" class="modal-subtitle">ลากการ์ดเพื่อสลับลำดับหน้า กด ↺/↻ เพื่อหมุน หรือกด ✕ เพื่อลบหน้าที่ไม่ต้องการ</p>
+        </div>
+        <div class="modal-header-actions">
+          <button id="btnRestoreSlotPages" class="btn btn-sm btn-secondary hidden" type="button">กู้คืนหน้าที่ลบทั้งหมด</button>
+          <button id="btnClosePagesModal" class="btn btn-sm btn-primary" type="button">เสร็จสิ้น</button>
+        </div>
+      </div>
+      <div class="modal-body modal-pages-body">
+        <div id="modalPagesGrid" class="modal-pages-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Single Page Zoom Preview Modal -->
+  <div id="zoomModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="zoomModalBackdrop"></div>
+    <div class="modal-content modal-zoom">
+      <div class="modal-header">
+        <div>
+          <h3 id="zoomModalTitle">ดูขยายหน้าเอกสาร</h3>
+          <p id="zoomModalSubtitle" class="modal-subtitle"></p>
+        </div>
+        <div class="modal-header-actions">
+          <button id="btnZoomRotateLeft" class="btn btn-sm btn-secondary" type="button">↺ หมุนซ้าย</button>
+          <button id="btnZoomRotateRight" class="btn btn-sm btn-secondary" type="button">↻ หมุนขวา</button>
+          <button id="btnCloseZoomModal" class="btn btn-sm btn-ghost" type="button">✕ ปิด</button>
+        </div>
+      </div>
+      <div class="modal-body zoom-body">
+        <div id="zoomLoading" class="preview-loading hidden">กำลังโหลดภาพความละเอียดสูง...</div>
+        <canvas id="zoomCanvas" class="preview-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Busy Overlay -->
+  <div id="busyOverlay" class="busy-overlay hidden">
+    <div class="busy-card">
+      <div class="spinner"></div>
+      <h3 id="busyTitle">กำลังประมวลผล...</h3>
+      <p id="busyMessage">กรุณารอสักครู่</p>
+      <div class="progress-track">
+        <div id="busyProgressBar" class="progress-fill" style="width: 10%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Local Offline / GitHub Pages Vendor Scripts -->
+  <script src="./vendor/pdf-lib.min.js"></script>
+  <script src="./vendor/pdf.min.js"></script>
+  <script src="./vendor/xlsx.full.min.js"></script>
+  <script src="./vendor/html2canvas.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
